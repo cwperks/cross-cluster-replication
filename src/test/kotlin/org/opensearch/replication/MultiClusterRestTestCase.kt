@@ -40,6 +40,9 @@ import org.opensearch.client.ResponseException
 import org.opensearch.client.RestClient
 import org.opensearch.client.RestClientBuilder
 import org.opensearch.client.RestHighLevelClient
+import org.opensearch.client.json.jackson.JacksonJsonpMapper
+import org.opensearch.client.opensearch.OpenSearchClient
+import org.opensearch.client.transport.rest_client.RestClientTransport
 import org.opensearch.common.io.PathUtils
 import org.opensearch.common.settings.Settings
 import org.opensearch.common.unit.TimeValue
@@ -114,6 +117,8 @@ abstract class MultiClusterRestTestCase : OpenSearchTestCase() {
             restClient = RestHighLevelClient(builder)
         }
         val lowLevelClient = restClient.lowLevelClient!!
+        // The legacy client owns the shared HTTP connection pool and closes it in close().
+        val javaClient by lazy { OpenSearchClient(RestClientTransport(lowLevelClient, JacksonJsonpMapper())) }
 
         fun close() {
             restClient.close()

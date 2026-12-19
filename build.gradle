@@ -119,6 +119,7 @@ forbiddenApisMain.ignoreFailures = true
 
 configurations.all {
     if (it.state != Configuration.State.UNRESOLVED) return
+    def testRuntime = it.name == 'testRuntimeClasspath'
     resolutionStrategy {
         force "org.jetbrains.kotlin:kotlin-stdlib:${kotlin_version}"
         force "org.jetbrains.kotlin:kotlin-stdlib-common:${kotlin_version}"
@@ -133,7 +134,9 @@ configurations.all {
         force "org.apache.httpcomponents.core5:httpcore5-h2:${versions.httpcore5}"
         force "org.apache.httpcomponents.client5:httpclient5:${versions.httpclient5}"
         force "org.apache.httpcomponents.client5:httpclient5-osgi:${versions.httpclient5}"
-        force 'com.fasterxml.jackson.core:jackson-databind:2.13.4.2'
+        if (!testRuntime) {
+            force 'com.fasterxml.jackson.core:jackson-databind:2.13.4.2'
+        }
         force 'org.yaml:snakeyaml:2.0'
         force 'org.codehaus.plexus:plexus-utils:3.0.24'
         force 'net.java.dev.jna:jna:5.12.1'
@@ -160,6 +163,13 @@ dependencies {
 
     testImplementation "org.opensearch.test:framework:${opensearch_version}"
     testImplementation "org.assertj:assertj-core:3.27.7"
+    testImplementation("org.opensearch.client:opensearch-java:3.11.0") {
+        // Use the logging APIs already provided by the test framework and HTTP client.
+        exclude group: 'org.slf4j', module: 'slf4j-api'
+        exclude group: 'commons-logging', module: 'commons-logging'
+        // JacksonJsonpMapper does not need the alternate JSON-B provider.
+        exclude group: 'org.eclipse', module: 'yasson'
+    }
     testImplementation "org.opensearch.client:opensearch-rest-high-level-client:${opensearch_version}"
     testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.6.0" // Moving away from kotlin_version
     testImplementation "org.jetbrains.kotlin:kotlin-test:${kotlin_version}"
